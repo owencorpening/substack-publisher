@@ -17,7 +17,7 @@ for arg in "$@"; do
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG_FILE=".substack-config"
+CONFIG_FILE="${SCRIPT_DIR}/.substack-config"
 
 # Colors for output
 RED='\033[0;31m'
