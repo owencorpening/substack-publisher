@@ -1,12 +1,22 @@
 #!/bin/bash
 
 # Substack Email Publisher
-# Usage: ./publish-substack.sh article.md
+# Usage: ./publish-substack.sh [--dry-run] article.md
 
 set -e
 
-# Configuration
-ARTICLE_FILE="$1"
+# Parse arguments
+DRY_RUN=false
+ARTICLE_FILE=""
+for arg in "$@"; do
+    if [ "$arg" = "--dry-run" ]; then
+        DRY_RUN=true
+    else
+        ARTICLE_FILE="$arg"
+    fi
+done
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_FILE=".substack-config"
 
 # Colors for output
@@ -58,75 +68,51 @@ if [ -z "$TITLE" ]; then
     TITLE=$(basename "$ARTICLE_FILE" .md)
 fi
 
-# Create temporary email file
-TEMP_EMAIL=$(mktemp)
-trap "rm -f $TEMP_EMAIL" EXIT
-
-# Build email content
-{
-    echo "Subject: $TITLE"
-    echo "From: $FROM_EMAIL"
-    echo "To: $SUBSTACK_EMAIL"
-    echo "Content-Type: text/plain; charset=utf-8"
-    echo ""
-    
-    # Add publication directive if set to publish immediately
-    if [ "$PUBLISH_IMMEDIATELY" = "true" ]; then
-        echo "publish:now"
-        echo ""
-    fi
-    
-    # Add article content
-    cat "$ARTICLE_FILE"
-} > "$TEMP_EMAIL"
-
 echo -e "${YELLOW}Publishing article: $TITLE${NC}"
 echo -e "${YELLOW}To: $SUBSTACK_EMAIL${NC}"
+
+if [ "$DRY_RUN" = "true" ]; then
+    echo -e "${YELLOW}--- DRY RUN (no email sent) ---${NC}"
+    echo -e "Subject:  $TITLE"
+    echo -e "From:     $FROM_EMAIL"
+    echo -e "To:       $SUBSTACK_EMAIL"
+    echo -e "Mode:     $([ "$PUBLISH_IMMEDIATELY" = "true" ] && echo "publish immediately" || echo "draft")"
+    echo -e "Body preview (first 5 lines):"
+    head -5 "$ARTICLE_FILE" | sed 's/^/  /'
+    exit 0
+fi
 
 # Send email using Python (more reliable than sendmail in codespaces)
 python3 << EOF
 import smtplib
 import sys
+import markdown
 from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 
 def send_email():
     try:
-        # Read the email content
-        with open('$TEMP_EMAIL', 'r', encoding='utf-8') as f:
-            content = f.read()
-        
-        # Parse headers and body
-        lines = content.split('\n')
-        headers = {}
-        body_start = 0
-        
-        for i, line in enumerate(lines):
-            if line.strip() == '':
-                body_start = i + 1
-                break
-            if ':' in line:
-                key, value = line.split(':', 1)
-                headers[key.strip()] = value.strip()
-        
-        body = '\n'.join(lines[body_start:])
-        
-        # Create message
-        msg = MIMEText(body, 'plain', 'utf-8')
-        msg['Subject'] = headers.get('Subject', 'No Subject')
-        msg['From'] = headers.get('From', '$FROM_EMAIL')
-        msg['To'] = headers.get('To', '$SUBSTACK_EMAIL')
-        
-        # Send email
+        with open('$ARTICLE_FILE', 'r', encoding='utf-8') as f:
+            md_content = f.read()
+
+        html_body = markdown.markdown(md_content, extensions=['extra', 'nl2br'])
+
+        if '$PUBLISH_IMMEDIATELY' == 'true':
+            html_body = '<p>publish:now</p>\n' + html_body
+
+        msg = MIMEText(html_body, 'html', 'utf-8')
+        msg['Subject'] = '$TITLE'
+        msg['From'] = '$FROM_EMAIL'
+        msg['To'] = '$SUBSTACK_EMAIL'
+
         server = smtplib.SMTP('$SMTP_SERVER', $SMTP_PORT)
         server.starttls()
         server.login('$SMTP_USER', '$SMTP_PASSWORD')
         server.send_message(msg)
         server.quit()
-        
+
         print("✅ Successfully sent to Substack!")
         return True
-        
+
     except Exception as e:
         print(f"❌ Error sending email: {e}")
         return False
@@ -140,6 +126,7 @@ if [ $? -eq 0 ]; then
     if [ "$PUBLISH_IMMEDIATELY" = "false" ]; then
         echo -e "${YELLOW}Note: Article sent as draft. Check your Substack drafts to publish.${NC}"
     fi
+    echo "$(date -u +"%Y-%m-%dT%H:%M:%SZ")	${ARTICLE_FILE}	${TITLE}" >> "${SCRIPT_DIR}/publish.log"
 else
     echo -e "${RED}❌ Failed to publish article${NC}"
     exit 1
