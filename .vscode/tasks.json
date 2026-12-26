@@ -3,9 +3,13 @@
   "tasks": [
     {
       "label": "Publish to Substack",
-      "type": "shell",
+      "type": "process",
       "command": "${workspaceFolder}/substack_publisher_script.sh",
       "args": ["${file}"],
+      "windows": {
+        "command": "bash",
+        "args": ["${workspaceFolder}/substack_publisher_script.sh", "${file}"]
+      },
       "group": "build",
       "presentation": {
         "reveal": "always",

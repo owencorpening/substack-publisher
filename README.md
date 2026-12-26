@@ -9,7 +9,7 @@ Sends your post as an HTML email to Substack's email-to-draft address. Substack 
 ## Requirements
 
 - Bash
-- Python 3 with the `markdown` package (`pip install markdown`)
+- Python 3 with the `markdown` package (`python3 -m pip install markdown`, or `sudo apt install python3-markdown` on Debian and Ubuntu)
 - A Gmail account with an [App Password](https://myaccount.google.com/apppasswords) (2FA must be enabled)
 - Substack's publish-via-email address (Settings → Import → Email)
 
@@ -31,7 +31,7 @@ Sends your post as an HTML email to Substack's email-to-draft address. Substack 
    ./substack_publisher_script.sh some-post.md
    ```
 
-4. Edit `.substack-config` (created next to the script):
+4. Edit `.substack-config` (created next to the script, readable only by you):
 
    ```bash
    SUBSTACK_EMAIL="yourpublication@substack.com"   # from Substack settings
@@ -40,10 +40,12 @@ Sends your post as an HTML email to Substack's email-to-draft address. Substack 
    SMTP_PORT="587"
    SMTP_USER="you@gmail.com"
    SMTP_PASSWORD="your-app-password"               # Gmail App Password, not your login password
-   PUBLISH_IMMEDIATELY="false"                     # "true" to skip drafts
+   PUBLISH_IMMEDIATELY="false"                     # "true" to skip drafts; anything else is a draft
    ```
 
-5. Keep `.substack-config` out of version control:
+   If a value has a `$`, a backtick, a backslash or a `"` in it, use single quotes: `'pa$$word'`.
+
+5. Keep `.substack-config` out of version control. This repo's `.gitignore` covers it; if you copy the script into another repo, add it there:
 
    ```bash
    echo ".substack-config" >> .gitignore
@@ -72,13 +74,29 @@ Sends your post as an HTML email to Substack's email-to-draft address. Substack 
 
 ## Post format
 
-Your markdown file should start with a `# Title` heading — that becomes the email subject and post title. Everything else is standard markdown (tables, code blocks, bold, links, etc.).
+Your markdown file should start with a `# Title` heading — that becomes the email subject and post title. It can have quotes, apostrophes and any other character in it. With no `# ` heading, the file's name is the title. Everything else is standard markdown (tables, code blocks, bold, links, etc.).
 
 ```markdown
 # My Post Title
 
 Content goes here...
 ```
+
+---
+
+## If it fails
+
+It says why, exits with an error and adds nothing to `publish.log`. The password is only sent over an encrypted connection, to a server whose certificate is valid, and is never shown.
+
+---
+
+## Tests
+
+```bash
+python3 tests/test_publisher.py
+```
+
+They use a stand-in mail server on your own computer and a made-up config, so nothing is sent and your `.substack-config` isn't read. They need `openssl`.
 
 ---
 
@@ -89,4 +107,5 @@ Content goes here...
 | `substack_publisher_script.sh` | The publisher script |
 | `.substack-config` | Your credentials — **never commit this** |
 | `.vscode/tasks.json` | VS Code command palette integration |
+| `tests/test_publisher.py` | The tests |
 | `publish.log` | Tab-separated publish history (timestamp, file, title) |
