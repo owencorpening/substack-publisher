@@ -3,7 +3,7 @@
 
     python3 tests/test_publisher.py
 
-Needs what the script needs (bash, Python 3 with markdown) and openssl. The
+Needs what the script needs (/bin/bash, Python 3 with markdown) and openssl. The
 script runs from a temporary folder with a made-up config, and sends to a small
 mail server in this file, on this computer. Your own .substack-config is never
 read. Python is set up here to refuse any connection that isn't to this
@@ -161,7 +161,7 @@ class Publisher(unittest.TestCase):
         return name
 
     def run_script(self, *args, code=0, **env):
-        r = subprocess.run(["bash", "./publish.sh", *args], cwd=self.dir, capture_output=True, timeout=100, stdin=subprocess.DEVNULL,
+        r = subprocess.run(["/bin/bash", "./publish.sh", *args], cwd=self.dir, capture_output=True, timeout=100, stdin=subprocess.DEVNULL,
                            env={"PATH": os.environ["PATH"], "HOME": str(self.dir), "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1",
                                 "PYTHONPATH": str(self.dir / "python"), "SSL_CERT_FILE": str(self.cert), **env})
         out = (r.stdout + r.stderr).decode()
