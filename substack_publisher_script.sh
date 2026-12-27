@@ -65,6 +65,7 @@ fi
 
 # Load configuration
 unset SUBSTACK_EMAIL FROM_EMAIL SMTP_SERVER SMTP_PORT SMTP_USER SMTP_PASSWORD PUBLISH_IMMEDIATELY
+# shellcheck source=/dev/null  # The user's own file, made on their computer: there is none here to check.
 source "$CONFIG_FILE"
 
 # Validate configuration

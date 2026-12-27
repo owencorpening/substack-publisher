@@ -1,0 +1,53 @@
+# Every test, on each pull request and each push to main. No secrets are used,
+# and no mail is sent: the tests have their own mail server, on the same machine.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # By hand, from the Actions tab: the same tests on a Mac too.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Python that still gets fixes (3.11, until October 2027) and the newest.
+        python: ['3.11', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: shellcheck substack_publisher_script.sh
+      - run: python3 -m pip install -q markdown
+      - run: python3 tests/test_publisher.py -v
+
+  # macOS has bash 3.2 and its own awk. By hand only: a Mac can take an hour to turn up.
+  mac:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+      - run: /bin/bash --version
+      - run: python3 -m pip install -q markdown
+      - run: python3 tests/test_publisher.py -v

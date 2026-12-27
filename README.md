@@ -8,7 +8,7 @@ Sends your post as an HTML email to Substack's email-to-draft address. Substack 
 
 ## Requirements
 
-- Bash
+- Bash 3.2 or later. The tests run on Linux; macOS isn't checked yet
 - Python 3 with the `markdown` package (`python3 -m pip install markdown`, or `sudo apt install python3-markdown` on Debian and Ubuntu)
 - A Gmail account with an [App Password](https://myaccount.google.com/apppasswords) (2FA must be enabled)
 - Substack's publish-via-email address (Settings → Import → Email)
@@ -96,7 +96,9 @@ It says why, exits with an error and adds nothing to `publish.log`. The password
 python3 tests/test_publisher.py
 ```
 
-They use a stand-in mail server on your own computer and a made-up config, so nothing is sent and your `.substack-config` isn't read. They need `openssl`.
+They use a stand-in mail server on your own computer and a made-up config, so nothing is sent and your `.substack-config` isn't read. They need `openssl` and the `markdown` package.
+
+GitHub runs them on Linux for every pull request and every push to `main`, with Python 3.11 and 3.15, and checks the script with [ShellCheck](https://www.shellcheck.net). To run them on a Mac too: Actions → Tests → Run workflow.
 
 ---
 
@@ -108,4 +110,5 @@ They use a stand-in mail server on your own computer and a made-up config, so no
 | `.substack-config` | Your credentials — **never commit this** |
 | `.vscode/tasks.json` | VS Code command palette integration |
 | `tests/test_publisher.py` | The tests |
+| `.github/workflows/tests.yml` | Runs the tests on GitHub |
 | `publish.log` | Tab-separated publish history (timestamp, file, title) |
