@@ -77,7 +77,8 @@ for name in SUBSTACK_EMAIL FROM_EMAIL SMTP_SERVER SMTP_PORT SMTP_USER SMTP_PASSW
 done
 
 # The title is the first "# " heading. A # line in a fenced code block is a comment.
-TITLE=$(awk '
+# LC_ALL=C: awk on a Mac otherwise reads the three bytes of a byte order mark as letters.
+TITLE=$(LC_ALL=C awk '
     { sub(/\r$/, "") }
     NR == 1 { sub(/^\357\273\277/, "") }
     match($0, /^ ? ? ?(```+|~~~+)/) {
