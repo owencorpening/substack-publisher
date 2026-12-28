@@ -77,7 +77,8 @@ for name in SUBSTACK_EMAIL FROM_EMAIL SMTP_SERVER SMTP_PORT SMTP_USER SMTP_PASSW
 done
 
 # The title is the first "# " heading. A # line in a fenced code block is a comment.
-TITLE=$(awk '
+# LC_ALL=C: awk on a Mac otherwise reads the three bytes of a byte order mark as letters.
+TITLE=$(LC_ALL=C awk '
     { sub(/\r$/, "") }
     NR == 1 { sub(/^\357\273\277/, "") }
     match($0, /^ ? ? ?(```+|~~~+)/) {
@@ -165,7 +166,9 @@ except ValueError as e:
 
 server = None
 try:
-    server = smtplib.SMTP(host, int(port), timeout=60)
+    # The name is what smtplib itself uses for a computer without a full one. Without it, it looks
+    # up this computer's name first, which can take over a minute on a Mac.
+    server = smtplib.SMTP(host, int(port), local_hostname="[127.0.0.1]", timeout=60)
     server.starttls(context=ssl.create_default_context())
     server.login(user, password)
     server.send_message(msg)

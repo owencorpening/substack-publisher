@@ -8,7 +8,7 @@ Sends your post as an HTML email to Substack's email-to-draft address. Substack 
 
 ## Requirements
 
-- Bash 3.2 or later. The tests run on Linux; macOS isn't checked yet
+- Bash 3.2 or later. The tests run on Linux. On a Mac, 25 of the 26 passed on 2026-12-27; the bug behind the other one is fixed, but not yet run on a Mac
 - Python 3 with the `markdown` package (`python3 -m pip install markdown`, or `sudo apt install python3-markdown` on Debian and Ubuntu)
 - A Gmail account with an [App Password](https://myaccount.google.com/apppasswords) (2FA must be enabled)
 - Substack's publish-via-email address (Settings → Import → Email)
