@@ -165,7 +165,9 @@ except ValueError as e:
 
 server = None
 try:
-    server = smtplib.SMTP(host, int(port), timeout=60)
+    # The name is what smtplib itself uses for a computer without a full one. Without it, it looks
+    # up this computer's name first, which can take over a minute on a Mac.
+    server = smtplib.SMTP(host, int(port), local_hostname="[127.0.0.1]", timeout=60)
     server.starttls(context=ssl.create_default_context())
     server.login(user, password)
     server.send_message(msg)
